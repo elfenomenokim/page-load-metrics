@@ -1,11 +1,17 @@
 {
   "name": "page-load-metrics",
-  "sentence": "A zero-dependency browser snippet that reads page load timing from performance entries and returns one JSON object.",
-  "tag": "JAVASCRIPT · BROWSER SNIPPET",
+  "sentence": "Measure how fast a page loads, three cold loads at a time, and see what changed since last time.",
+  "tag": "NODE · CHROME",
   "terminal": [
-    "$ sh docs/demo/run.sh | python3 -c ...",
-    "\"ttfb\": {\"ms\": 8, \"rating\": \"good\"}",
-    "\"dom_content_loaded\": 21, \"load\": 32"
+    "$ npx page-load-metrics https://example.com",
+    "ttfb   117 ms  good    -8 ms (-6%)",
+    "fcp    188 ms  good   -52 ms (-22%)",
+    "lcp    236 ms  good  -116 ms (-33%)",
+    "load   164 ms         -11 ms (-6%)"
   ],
-  "flow": ["performance entries", "TTFB FCP LCP CLS blocking", "one rated JSON"]
+  "flow": [
+    "3 cold loads, fresh context each",
+    "Median and rating per metric",
+    "Change since the last run"
+  ]
 }

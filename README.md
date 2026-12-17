@@ -16,6 +16,16 @@ Measure how fast a page loads, three cold loads at a time, and see what changed 
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-dark.png">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-light.png" width="760" alt="A table of nine load metrics with the median, a rating and the change since the previous run">
+  </picture>
+</p>
+
+<details>
+<summary>The same output as text</summary>
+
 ```console
 $ npx page-load-metrics https://example.com
 https://example.com  ·  median of 3 cold loads  ·  1350x940
@@ -35,6 +45,8 @@ requests            1               0 (0%)          3/3
 LCP element: p "Данный домен предназначен для "
 change: against 2026-11-21T03:55:58.056Z
 ```
+
+</details>
 
 <sub>A real run from a Mac mini on 2026-11-21, the second of two; `change` compares it with the first. example.com served this machine its Russian text, which is why the LCP paragraph is in Russian.</sub>
 

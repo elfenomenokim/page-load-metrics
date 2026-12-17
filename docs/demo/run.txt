@@ -1,0 +1,17 @@
+$ npx page-load-metrics https://example.com
+https://example.com  ·  median of 3 cold loads  ·  1350x940
+
+metric              median  rating  change          runs
+------------------  ------  ------  --------------  ----
+ttfb                117 ms  good    -8 ms (-6%)     3/3
+fcp                 188 ms  good    -52 ms (-22%)   3/3
+lcp                 236 ms  good    -116 ms (-33%)  3/3
+cls                 0       good    0               3/3
+blocking            0 ms    good    0 ms            3/3
+dom_content_loaded  163 ms          -11 ms (-6%)    3/3
+load                164 ms          -11 ms (-6%)    3/3
+transfer            1.6 kB          0 kB (0%)       3/3
+requests            1               0 (0%)          3/3
+
+LCP element: p "Данный домен предназначен для "
+change: against 2026-11-21T03:55:58.056Z

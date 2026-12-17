@@ -16,6 +16,16 @@
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-dark.png">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-light.png" width="760" alt="로딩 지표 아홉 개의 중앙값과 평가, 지난 실행과의 차이를 보여 주는 표">
+  </picture>
+</p>
+
+<details>
+<summary>같은 출력을 텍스트로 보기</summary>
+
 ```console
 $ npx page-load-metrics https://example.com
 https://example.com  ·  median of 3 cold loads  ·  1350x940
@@ -35,6 +45,8 @@ requests            1               0 (0%)          3/3
 LCP element: p "Данный домен предназначен для "
 change: against 2026-11-21T03:55:58.056Z
 ```
+
+</details>
 
 <sub>2026-11-21 맥 미니에서 두 번 잰 것 중 두 번째 실행입니다. `change`는 첫 번째와 비교한 값입니다. example.com이 이 기기에 러시아어 문구를 보내서 LCP 문단이 러시아어로 나왔습니다.</sub>
 
