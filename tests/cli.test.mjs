@@ -1,6 +1,6 @@
 // CLI tests: pure summary/compare functions, plus one live run when Chrome is available.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -75,6 +75,44 @@ test('the npm-style symlinked command runs and prints through a pipe', () => {
     const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
     assert.equal(execFileSync(process.execPath, [link, '--version'], { encoding: 'utf8' }).trim(), version);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// A stand-in for Chrome: a script that behaves like one that starts slowly, fails or hangs.
+async function withFakeChrome(script, args) {
+  const dir = mkdtempSync(join(tmpdir(), 'plm-fake-'));
+  const old = process.env.TMPDIR;
+  try {
+    const fake = join(dir, 'chrome');
+    writeFileSync(fake, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    process.env.TMPDIR = dir;
+    const start = Date.now();
+    const err = await main(['http://127.0.0.1:9/', '--chrome', fake, '--no-save', '--json', ...args]).then(() => null, (e) => e);
+    return { err, ms: Date.now() - start, left: readdirSync(dir).filter((f) => f !== 'chrome') };
+  } finally {
+    if (old == null) delete process.env.TMPDIR; else process.env.TMPDIR = old;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+const PROFILE = 'for a in "$@"; do case "$a" in --user-data-dir=*) p="${a#*=}";; esac; done';
+
+test('Chrome may need longer than 10 s to open its port', { skip: process.platform === 'win32' }, async () => {
+  const { err } = await withFakeChrome(`${PROFILE}; sleep 11; printf '9\\n/devtools' > "$p/DevToolsActivePort"; exec sleep 5`, ['--timeout', '1000']);
+  assert.equal(err.message, 'DevTools connection failed'); // the port came late and was used; nothing listens on it
+});
+
+test('a Chrome that ends at once is reported with its own message', { skip: process.platform === 'win32' }, async () => {
+  const { err, ms, left } = await withFakeChrome('echo "No usable sandbox!" >&2; exit 3', []);
+  assert.match(err.message, /ended before it opened a DevTools port \(exit code 3\)\n  No usable sandbox!/);
+  assert.ok(ms < 5000, `took ${ms} ms`);
+  assert.deepEqual(left, []);
+});
+
+test('help names every option', async () => {
+  const out = [];
+  const log = console.log;
+  console.log = (x) => out.push(x);
+  try { await main(['--help']); } finally { console.log = log; }
+  for (const word of ['--timeout 60000', 'viewport and throttling']) assert.ok(out.join('\n').includes(word), word);
 });
 
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p));

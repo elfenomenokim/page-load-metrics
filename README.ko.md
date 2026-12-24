@@ -134,6 +134,9 @@ page-load-metrics URL [--runs 3] [--mobile | --viewport WxH] [--throttle] [--cpu
 page-load-metrics summarize FILE... [--json] [--no-save] [--store DIR]
 ```
 
+`--timeout`은 페이지 로딩과 Chrome 시작을 기다리는 최대 시간(밀리초)입니다. Chrome 시작은 적어도
+30초를 기다립니다. Chrome이 뜨지 못하고 꺼지면 바로 멈추고 Chrome이 남긴 메시지를 보여 줍니다.
+
 | 지표 | 뜻 | 좋음 / 개선 필요 / 나쁨 |
 |---|---|---|
 | `ttfb` | 문서의 첫 바이트가 오기까지 | ≤ 800 / ≤ 1800 / 초과 (ms) |

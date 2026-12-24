@@ -134,6 +134,10 @@ page-load-metrics URL [--runs 3] [--mobile | --viewport WxH] [--throttle] [--cpu
 page-load-metrics summarize FILE... [--json] [--no-save] [--store DIR]
 ```
 
+`--timeout` is the longest wait in milliseconds, for the page to load and for Chrome to start.
+Chrome gets at least 30 seconds. If Chrome ends instead of starting, the command stops at once and
+shows Chrome's own message.
+
 | Metric | What it is | good / needs improvement / poor |
 |---|---|---|
 | `ttfb` | Time to first byte of the document | ≤ 800 / ≤ 1800 / more (ms) |

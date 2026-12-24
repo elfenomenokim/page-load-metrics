@@ -21,6 +21,8 @@ Goal: `page-load-metrics` measures how fast a page loads (TTFB, FCP, LCP, CLS, b
 4. Real use: ask "어느 페이지(URL)의 로딩 속도를 잴까요?", then `page-load-metrics URL` (add `--mobile`, `--throttle`, `--runs 5` as needed). Results are saved to `~/.local/state/page-load-metrics/history.jsonl` for the next comparison; use `--no-save` for a one-off. For a page behind a login, the CLI cannot sign in; follow README "Signed-in pages".
 5. If it fails, in this order:
    - `Chrome not found; pass --chrome PATH or set CHROME_PATH`: step 1, then pass `--chrome PATH`.
+   - `Chrome did not open a DevTools port within N s`: a slow or busy machine. Try again with a longer wait, e.g. `--timeout 120000`.
+   - `Chrome ended before it opened a DevTools port`: Chrome's own message follows on the next lines; fix what it names. If the text says `EACCES`, `--chrome` points to something that is not a program.
    - `timed out waiting for Page.loadEventFired`: the page did not finish loading in the headless browser. Open the URL in a normal browser first; a page that needs a login, a captcha or a VPN will never load here. Retry once before reporting.
    - `command not found` after `npm install -g`: npm's global bin directory is not on PATH (`npm prefix -g`); or use `npx page-load-metrics`.
    - `WebSocket is not defined`: Node is older than 22; upgrade it (step 1).
@@ -32,8 +34,8 @@ Goal: `page-load-metrics` measures how fast a page loads (TTFB, FCP, LCP, CLS, b
   (Node's built-in WebSocket), runs the snippet in fresh contexts, summarizes,
   saves history and compares with the previous run; `summarize` reads saved results.
 - `tests/page-load-metrics.test.mjs` — snippet suite; canned browser globals in Node.
-- `tests/cli.test.mjs` — summary/compare functions and one live Chrome run
-  (skipped when Chrome is not found).
+- `tests/cli.test.mjs` — summary/compare functions, a slow and a failing stand-in for
+  Chrome, and one live Chrome run (skipped when Chrome is not found).
 - `docs/diagrams/metrics.json` — the words of the README picture; the PNG and SVG files beside it are drawn from it.
 
 ## Build and test
@@ -71,7 +73,7 @@ no dependencies, no build step and no linter.
 
 ## Verify before you attach
 
-1. `npm test` passes: 7 tests, 0 failures, the live test not skipped.
+1. `npm test` passes: 12 tests, 0 failures, the live test not skipped. One test takes 11 seconds: it plays a Chrome that starts slowly.
 2. `node cli.mjs https://example.com --no-save` prints the table.
 
 ## Code Review Rules

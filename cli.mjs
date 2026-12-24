@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // page-load-metrics: measure a URL several times in a fresh headless Chrome, report the
-// median of each metric and the change since the last saved run of the same URL.
+// median of each metric and the change since the last saved run of the same URL, viewport and throttling.
 // Zero dependencies: Node 22 (built-in WebSocket) talks to Chrome over the DevTools Protocol.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -130,7 +130,8 @@ function findChrome(explicit) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function launch(chromePath) {
+// Opens Chrome and waits for its DevTools port: up to waitMs, or until Chrome itself ends.
+async function launch(chromePath, waitMs) {
   const profile = mkdtempSync(join(tmpdir(), 'page-load-metrics-'));
   const proc = spawn(chromePath, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
@@ -138,18 +139,33 @@ async function launch(chromePath) {
     '--disable-background-networking', '--disable-component-update', '--mute-audio',
     ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
     'about:blank',
-  ], { stdio: 'ignore' });
-  const portFile = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 200 && !existsSync(portFile); i++) await sleep(50);
-  if (!existsSync(portFile)) { proc.kill(); throw new Error('Chrome did not open a DevTools port'); }
-  const [port, path] = readFileSync(portFile, 'utf8').trim().split('\n');
-  const exited = new Promise((r) => proc.once('exit', r));
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let said = '';
+  proc.stderr.setEncoding('utf8').on('data', (text) => { said = (said + text).slice(-2000); });
+  let ended = null;
+  const exited = new Promise((r) => {
+    proc.once('error', (err) => { ended = err.message; r(); });
+    proc.once('exit', (code, signal) => { ended = signal ? `signal ${signal}` : `exit code ${code}`; r(); });
+  });
   const close = async () => {
     try { proc.kill(); } catch {}
     await Promise.race([exited, sleep(3000)]);
     // Chrome's helper processes can still be writing for a moment after the main one exits.
+    proc.stderr.destroy(); // a helper process that is still alive would keep this program open
     try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
   };
+  const portFile = join(profile, 'DevToolsActivePort');
+  const until = Date.now() + waitMs;
+  while (!existsSync(portFile) && !ended && Date.now() < until) await sleep(50);
+  if (!existsSync(portFile)) {
+    if (ended) await sleep(100); // its last words may still be in the pipe
+    const why = ended
+      ? `Chrome ended before it opened a DevTools port (${ended})`
+      : `Chrome did not open a DevTools port within ${waitMs / 1000} s; --timeout MS sets a longer wait`;
+    await close();
+    throw new Error([why, ...said.split('\n').filter((line) => line.trim()).slice(-5)].join('\n  '));
+  }
+  const [port, path] = readFileSync(portFile, 'utf8').trim().split('\n');
   return { ws: `ws://127.0.0.1:${port}${path}`, close };
 }
 
@@ -225,8 +241,11 @@ async function measureOnce(cdp, url, opt) {
   }
 }
 
+// A slow machine can need more than 10 s for the first start of Chrome.
+const START_MS = 30000;
+
 export async function measure(url, opt) {
-  const chrome = await launch(findChrome(opt.chrome));
+  const chrome = await launch(findChrome(opt.chrome), Math.max(START_MS, opt.timeout));
   try {
     const cdp = await connect(chrome.ws);
     try {
@@ -246,14 +265,17 @@ const USAGE = `page-load-metrics ${VERSION}
 
   page-load-metrics URL [--runs 3] [--mobile | --viewport 1350x940] [--throttle] [--cpu N]
                         [--settle 2000] [--json] [--no-save] [--store DIR] [--chrome PATH]
+                        [--timeout 60000]
   page-load-metrics summarize FILE... [--json] [--no-save] [--store DIR]
 
 Measures URL in fresh headless Chrome contexts (cold cache each run) and prints the median
-of each metric with its rating and the change since the last saved run of the same URL and
-viewport. 'summarize' does the same for snippet results you collected yourself, one JSON
-object per file (or one per line), e.g. from a signed-in browser session.
+of each metric with its rating and the change since the last saved run of the same URL,
+viewport and throttling. 'summarize' does the same for snippet results you collected
+yourself, one JSON object per file (or one per line), e.g. from a signed-in browser session.
 --throttle applies Lighthouse's mobile preset: Slow 4G network and 4x CPU slowdown
 (--cpu N changes the CPU factor; --cpu alone slows the CPU without network throttling).
+--timeout MS is the longest wait for the page to load and for Chrome to start (Chrome gets
+at least 30000).
 History: --store DIR, default ~/.local/state/page-load-metrics/history.jsonl.`;
 
 export async function main(argv = process.argv.slice(2)) {

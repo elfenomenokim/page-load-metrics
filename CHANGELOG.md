@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-24
+
+### Fixed
+
+- A slow machine no longer ends with `Chrome did not open a DevTools port` after 10 seconds. Chrome now gets as long as
+  `--timeout` (60 seconds by default), at least 30 seconds, and the error names the wait.
+- When Chrome ends instead of starting, the command stops at once and shows Chrome's own message.
+- `--help` lists `--timeout` and says that the history is kept per URL, viewport and throttling.
+
+### Changed
+
+- The picture in the README is a PNG, so the npm page shows it. It was a Mermaid block, which npm shows as code.
+
 ## [0.2.2] - 2026-11-21
 
 ### Fixed
