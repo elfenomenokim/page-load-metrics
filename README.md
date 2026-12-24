@@ -58,8 +58,8 @@ once you ship it in your page. page-load-metrics answers the narrow question in 
 
 - **Cold every time.** Each run uses a fresh browser context, so no cache, cookies or service
   worker carry over. The median of three runs hides one noisy load.
-- **Change since last run.** Every result is saved per URL and viewport; the next run shows the
-  difference. Run it before and after a deploy.
+- **Change since last run.** Every result is saved per URL, viewport and throttling; the next run
+  shows the difference. Run it before and after a deploy.
 - **Unknown stays unknown.** If the browser cannot report a metric, it is `n/a`, never a
   reassuring zero.
 - **Why it is slow, not just a score.** The LCP element with its load/render split, the nodes
@@ -115,16 +115,12 @@ page-load-metrics summarize run1.json run2.json run3.json
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[fresh browser context] --> B[navigate, wait for load]
-    B --> C[snippet reads performance entries]
-    C --> D[one JSON result]
-    D --> E{3 runs?}
-    E -- no --> A
-    E -- yes --> F[median and rating per metric]
-    F --> G[compare with last saved run]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.dark.png">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.light.png" width="560" alt="Each run opens the page in a fresh browser context, waits for load and 2 seconds more, and reads the browser's own timings into one JSON result. After 3 runs the tool shows the median and rating per metric and the change since the last saved run with the same URL, viewport and throttling.">
+  </picture>
+</p>
 
 The CLI starts headless Chrome with a throwaway profile and speaks the DevTools Protocol over
 Node's built-in WebSocket. The snippet waits for `load`, then 2 seconds for late paints and

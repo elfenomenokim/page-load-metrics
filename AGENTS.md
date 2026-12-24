@@ -34,7 +34,7 @@ Goal: `page-load-metrics` measures how fast a page loads (TTFB, FCP, LCP, CLS, b
 - `tests/page-load-metrics.test.mjs` — snippet suite; canned browser globals in Node.
 - `tests/cli.test.mjs` — summary/compare functions and one live Chrome run
   (skipped when Chrome is not found).
-- `docs/diagrams/metrics.mmd`, `metrics.ko.mmd` — the snippet pipeline sources.
+- `docs/diagrams/metrics.json` — the words of the README picture; the PNG and SVG files beside it are drawn from it.
 
 ## Build and test
 

@@ -1,0 +1,76 @@
+{
+ "out": "metrics{ko}.{theme}",
+ "width": 560,
+ "accent": [
+  "#B45309",
+  "#F0A24B"
+ ],
+ "stack": [
+  {
+   "box": [
+    "A fresh browser context",
+    "새 브라우저 공간"
+   ],
+   "note": [
+    "nothing cached, not signed in",
+    "캐시도 로그인도 없는 상태"
+   ]
+  },
+  {
+   "arrow": ""
+  },
+  {
+   "box": [
+    "Open the page",
+    "페이지 열기"
+   ],
+   "note": [
+    "wait for load, then 2 seconds more",
+    "load를 기다리고 2초 더"
+   ]
+  },
+  {
+   "arrow": ""
+  },
+  {
+   "box": [
+    "Read the browser's own timings",
+    "브라우저의 성능 기록 읽기"
+   ],
+   "note": [
+    "one JSON result per run",
+    "한 번에 JSON 결과 하나"
+   ]
+  },
+  {
+   "arrow": [
+    "3 runs, each from the top",
+    "처음부터 다시, 모두 3번"
+   ]
+  },
+  {
+   "box": [
+    "Median and rating per metric",
+    "지표마다 중앙값과 등급"
+   ],
+   "note": [
+    "good, needs improvement or poor",
+    "좋음, 개선 필요, 나쁨"
+   ],
+   "look": "accent"
+  },
+  {
+   "arrow": ""
+  },
+  {
+   "box": [
+    "Change since the last saved run",
+    "직전 저장 결과와 비교"
+   ],
+   "note": [
+    "same URL, viewport and throttling",
+    "주소, 화면 크기, 속도 제한이 같은 것끼리"
+   ]
+  }
+ ]
+}

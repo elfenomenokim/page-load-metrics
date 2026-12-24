@@ -58,7 +58,7 @@ change: against 2026-11-21T03:55:58.056Z
 
 - **매번 차가운 상태.** 실행마다 새 브라우저 공간을 써서 캐시·쿠키·서비스 워커가 남지 않습니다.
   세 번의 중앙값이라 한 번 튀는 값에 흔들리지 않습니다.
-- **지난번과 비교.** 결과를 주소와 화면 크기별로 저장하고, 다음 실행에서 차이를 보여 줍니다.
+- **지난번과 비교.** 결과를 주소, 화면 크기, 속도 제한별로 저장하고, 다음 실행에서 차이를 보여 줍니다.
   배포 전후에 한 번씩 돌리면 됩니다.
 - **모르는 값은 모름.** 브라우저가 알려 주지 못한 지표는 `n/a`로 나옵니다. 안심되는 0으로
   바꾸지 않습니다.
@@ -115,16 +115,12 @@ page-load-metrics summarize run1.json run2.json run3.json
 
 ## 동작 방식
 
-```mermaid
-flowchart LR
-    A[새 브라우저 공간] --> B[페이지 열고 load 대기]
-    B --> C[스니펫이 성능 기록을 읽음]
-    C --> D[JSON 결과 하나]
-    D --> E{3번 했나?}
-    E -- 아니오 --> A
-    E -- 예 --> F[지표마다 중앙값과 등급]
-    F --> G[직전 저장 결과와 비교]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.ko.dark.png">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.ko.light.png" width="560" alt="매번 새 브라우저 공간에서 페이지를 열고 load 뒤 2초를 더 기다린 다음 브라우저의 성능 기록을 JSON 하나로 읽습니다. 3번 하고 나면 지표마다 중앙값과 등급을 보여 주고, 주소와 화면 크기, 속도 제한이 같은 직전 저장 결과와 비교합니다.">
+  </picture>
+</p>
 
 명령은 버리는 프로필로 헤드리스 Chrome을 띄우고, Node 내장 WebSocket으로 DevTools Protocol을
 씁니다. 스니펫은 `load`를 기다린 뒤 늦은 그리기와 흔들림을 위해 2초 더 기다리고, 브라우저 자신의
