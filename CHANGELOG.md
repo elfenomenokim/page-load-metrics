@@ -3,7 +3,18 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses `MAJOR.MINOR.PATCH`.
 
-## [Unreleased]
+## [0.2.4] - 2026-12-26
+
+### Fixed
+
+- A page that cannot load (a wrong name, no connection) now ends at once with the reason. It used to wait for `--timeout` and then end with a stack trace.
+- An address typed without `https://` works; `localhost` and `127.…` mean `http://`.
+- On Windows, Chrome and Chromium are found in their usual install folders.
+
+### Changed
+
+- README rewritten for a first-time user in English and Korean; options, metrics, signed-in pages and limits moved to `docs/reference.md` and `docs/ko/reference.md`.
+- Package and repository description.
 
 ## [0.2.3] - 2026-12-24
 

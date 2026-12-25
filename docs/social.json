@@ -1,6 +1,6 @@
 {
   "name": "page-load-metrics",
-  "sentence": "Measure how fast a page loads, three cold loads at a time, and see what changed since last time.",
+  "sentence": "Did your change make the page slower? Measure before and after with one command.",
   "tag": "NODE · CHROME",
   "terminal": [
     "$ npx page-load-metrics https://example.com",

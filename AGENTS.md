@@ -7,7 +7,7 @@ Instructions for a coding agent working in this repository.
 Goal: `page-load-metrics` measures how fast a page loads (TTFB, FCP, LCP, CLS, blocking time) in three cold loads and compares with the previous run. Nothing here needs the person except which URL to measure.
 
 1. Check what is present.
-   - `node --version` prints `v22` or newer. If not: `brew install node` (macOS) or `curl -fsSL https://fnm.vercel.app/install | bash` then `fnm install 22`.
+   - `node --version` prints `v22.18` or newer. If not: `brew install node` (macOS) or `curl -fsSL https://fnm.vercel.app/install | bash` then `fnm install 22`.
    - A Chrome or Chromium: `ls "/Applications/Google Chrome.app"` (macOS) or `command -v google-chrome chromium chromium-browser` (Linux). If none: `brew install --cask google-chrome` (macOS) or `sudo apt install chromium` (Debian/Ubuntu; tell the user before using sudo). A Chrome in another place: pass `--chrome PATH` or set `CHROME_PATH`.
 2. Install: `npm install -g page-load-metrics`, or skip it and run every command as `npx page-load-metrics ...` (npx fetches the package on first use).
 3. Prove it on a local page, so no outside site is involved:
@@ -18,14 +18,14 @@ Goal: `page-load-metrics` measures how fast a page loads (TTFB, FCP, LCP, CLS, b
    kill $(cat $d/pid); rm -rf $d
    ```
    It prints a table with `ttfb`, `fcp`, `lcp`, `cls`, `blocking` rows rated `good`, then `LCP element: h1 "hi"`.
-4. Real use: ask "어느 페이지(URL)의 로딩 속도를 잴까요?", then `page-load-metrics URL` (add `--mobile`, `--throttle`, `--runs 5` as needed). Results are saved to `~/.local/state/page-load-metrics/history.jsonl` for the next comparison; use `--no-save` for a one-off. For a page behind a login, the CLI cannot sign in; follow README "Signed-in pages".
+4. Real use: ask "어느 페이지(URL)의 로딩 속도를 잴까요?", then `page-load-metrics URL` (add `--mobile`, `--throttle`, `--runs 5` as needed). Results are saved to `~/.local/state/page-load-metrics/history.jsonl` for the next comparison; use `--no-save` for a one-off. For a page behind a login, the CLI cannot sign in; follow "Signed-in pages" in `docs/reference.md`.
 5. If it fails, in this order:
    - `Chrome not found; pass --chrome PATH or set CHROME_PATH`: step 1, then pass `--chrome PATH`.
    - `Chrome did not open a DevTools port within N s`: a slow or busy machine. Try again with a longer wait, e.g. `--timeout 120000`.
    - `Chrome ended before it opened a DevTools port`: Chrome's own message follows on the next lines; fix what it names. If the text says `EACCES`, `--chrome` points to something that is not a program.
    - `timed out waiting for Page.loadEventFired`: the page did not finish loading in the headless browser. Open the URL in a normal browser first; a page that needs a login, a captcha or a VPN will never load here. Retry once before reporting.
    - `command not found` after `npm install -g`: npm's global bin directory is not on PATH (`npm prefix -g`); or use `npx page-load-metrics`.
-   - `WebSocket is not defined`: Node is older than 22; upgrade it (step 1).
+   - `WebSocket is not defined`: Node is older than 22.18; upgrade it (step 1).
 
 ## Layout
 
@@ -73,7 +73,7 @@ no dependencies, no build step and no linter.
 
 ## Verify before you attach
 
-1. `npm test` passes: 12 tests, 0 failures, the live test not skipped. One test takes 11 seconds: it plays a Chrome that starts slowly.
+1. `npm test` passes: 15 tests, 0 failures, the live tests not skipped. One test takes 11 seconds: it plays a Chrome that starts slowly.
 2. `node cli.mjs https://example.com --no-save` prints the table.
 
 ## Code Review Rules

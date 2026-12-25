@@ -111,10 +111,16 @@ export function readHistory(file) {
 
 // ---------------------------------------------------------------- Chrome over CDP
 
-function findChrome(explicit) {
+export function findChrome(explicit) {
+  const { PROGRAMFILES, 'PROGRAMFILES(X86)': PROGRAMFILES_X86, LOCALAPPDATA } = process.env;
   const candidates = [
     explicit,
     process.env.CHROME_PATH,
+    // Set on Windows only.
+    ...[PROGRAMFILES, PROGRAMFILES_X86, LOCALAPPDATA].filter(Boolean).flatMap((root) => [
+      join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      join(root, 'Chromium', 'Application', 'chrome.exe'),
+    ]),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/usr/bin/google-chrome',
@@ -196,11 +202,12 @@ function connect(url) {
         ws.send(JSON.stringify({ id: msgId, method, params, ...(sessionId ? { sessionId } : {}) }));
       }),
       once: (method, sessionId, timeoutMs) => new Promise((ok, fail) => {
-        const timer = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); fail(new Error(`timed out waiting for ${method}`)); } }, timeoutMs);
-        const w = { method, sessionId, ok: (v) => { clearTimeout(timer); ok(v); } };
+        const w = { method, sessionId, ok: (v) => { clearTimeout(w.timer); ok(v); } };
+        w.timer = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); fail(new Error(`timed out waiting for ${method}`)); } }, timeoutMs);
         waiters.push(w);
       }),
-      close: () => ws.close(),
+      // A wait that nothing will answer (a failed navigation) must not keep the program running.
+      close: () => { for (const w of waiters.splice(0)) clearTimeout(w.timer); ws.close(); },
     });
   });
 }
@@ -229,6 +236,7 @@ async function measureOnce(cdp, url, opt) {
     });
     if (opt.cpu > 1) await s('Emulation.setCPUThrottlingRate', { rate: opt.cpu });
     const loaded = cdp.once('Page.loadEventFired', sessionId, opt.timeout);
+    loaded.catch(() => {}); // awaited below; it must not crash the program if it times out during navigate
     const nav = await s('Page.navigate', { url });
     if (nav.errorText) throw new Error(`navigation failed: ${nav.errorText}`);
     await loaded;
@@ -260,6 +268,12 @@ export async function measure(url, opt) {
 }
 
 // ---------------------------------------------------------------- CLI
+
+// `example.com` means https; a local dev server typed without a scheme is http.
+export function fullUrl(text) {
+  if (/^[a-z][a-z0-9+.-]*:\/\/|^(data|about|file):/i.test(text)) return text;
+  return (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(text) ? 'http://' : 'https://') + text;
+}
 
 const USAGE = `page-load-metrics ${VERSION}
 
@@ -309,7 +323,7 @@ export async function main(argv = process.argv.slice(2)) {
     });
     if (!runs.length) throw new Error('summarize needs at least one result file');
   } else {
-    url = positionals[0];
+    url = fullUrl(positionals[0]);
     const [w, h] = (o.viewport ?? (o.mobile ? '412x915' : '1350x940')).split('x').map(Number);
     if (!w || !h) throw new Error('--viewport must look like 1350x940');
     const cpu = o.cpu != null ? Math.max(1, Number(o.cpu) || 1) : o.throttle ? 4 : 1;

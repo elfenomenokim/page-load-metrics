@@ -1,7 +1,7 @@
 {
   "name": "page-load-metrics",
-  "version": "0.2.3",
-  "description": "Measure a page several times in fresh headless Chrome, rate TTFB/FCP/LCP/CLS/blocking, and show the change since the last run. Zero dependencies; the snippet also runs in any browser session.",
+  "version": "0.2.4",
+  "description": "Command-line tool to measure page load speed and Core Web Vitals (LCP, CLS, TTFB, FCP) in headless Chrome, and compare with the last run. Zero dependencies.",
   "type": "module",
   "files": [
     "cli.mjs",

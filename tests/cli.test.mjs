@@ -1,12 +1,12 @@
 // CLI tests: pure summary/compare functions, plus one live run when Chrome is available.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { main, median, previous, rating, render, summarize } from '../cli.mjs';
+import { findChrome, fullUrl, main, median, previous, rating, render, summarize } from '../cli.mjs';
 
 const run = (ttfb, lcp, cls) => ({
   url: 'https://example.com/',
@@ -19,6 +19,31 @@ test('median ignores unknown values and averages an even count', () => {
   assert.equal(median([3, null, 1, 2]), 2);
   assert.equal(median([1, 4]), 2.5);
   assert.equal(median([null, undefined]), null);
+});
+
+test('an address without a scheme gets one', () => {
+  assert.equal(fullUrl('example.com'), 'https://example.com');
+  assert.equal(fullUrl('localhost:3000/a'), 'http://localhost:3000/a');
+  assert.equal(fullUrl('127.0.0.1:8080'), 'http://127.0.0.1:8080');
+  assert.equal(fullUrl('http://example.com'), 'http://example.com');
+  assert.equal(fullUrl('data:text/html,hi'), 'data:text/html,hi');
+});
+
+test('Chrome is found where Windows installs it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'plm-win-'));
+  const keys = ['CHROME_PATH', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA'];
+  const old = keys.map((k) => process.env[k]);
+  try {
+    keys.forEach((k) => delete process.env[k]);
+    process.env.LOCALAPPDATA = dir;
+    const exe = join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe');
+    mkdirSync(join(exe, '..'), { recursive: true });
+    writeFileSync(exe, '');
+    assert.equal(findChrome(), exe);
+  } finally {
+    keys.forEach((k, i) => { if (old[i] == null) delete process.env[k]; else process.env[k] = old[i]; });
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('rating follows the bands and leaves unknown unrated', () => {
@@ -133,4 +158,11 @@ test('live: measures a local page in headless Chrome', { skip: !chrome && 'Chrom
   assert.equal(s.env.throttle, 'slow-4g + cpu 4x');
   assert.ok(s.median.fcp.value > 0, 'headless Chrome reports first contentful paint');
   assert.ok(s.median.lcp.value > 0, 'headless Chrome reports largest contentful paint');
+});
+
+test('live: an address that cannot load fails at once, without a stack trace', { skip: !chrome && 'Chrome not found' }, () => {
+  const cli = new URL('../cli.mjs', import.meta.url).pathname;
+  const r = spawnSync(process.execPath, [cli, 'http://no-such-host.invalid/', '--no-save', '--chrome', chrome], { encoding: 'utf8', timeout: 45000 });
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr.trim(), 'page-load-metrics: navigation failed: net::ERR_NAME_NOT_RESOLVED');
 });

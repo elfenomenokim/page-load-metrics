@@ -1,175 +1,97 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/logo.svg" width="96" height="96" alt="A gauge over a page">
+<img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/logo.svg" width="96" height="96" alt="page-load-metrics logo: a gauge over a page">
 
 # page-load-metrics
 
-Measure how fast a page loads, three cold loads at a time, and see what changed since last time.
+**Did your change make the page slower? Measure before and after with one command.**
 
-[한국어](README.ko.md) · Node 22+ · Chrome · zero dependencies
+[한국어](https://github.com/elfenomenokim/page-load-metrics/blob/main/README.ko.md) · [Install](#install) · [First use](#first-use) · [Reference](https://github.com/elfenomenokim/page-load-metrics/blob/main/docs/reference.md)
 
-[![tests](https://github.com/elfenomenokim/page-load-metrics/actions/workflows/tests.yml/badge.svg)](https://github.com/elfenomenokim/page-load-metrics/actions/workflows/tests.yml)
-[![npm](https://img.shields.io/npm/v/page-load-metrics)](https://www.npmjs.com/package/page-load-metrics)
-[![license](https://img.shields.io/github/license/elfenomenokim/page-load-metrics)](LICENSE)
-
-[Install](#install) · [Quick start](#quick-start) · [Signed-in pages](#signed-in-pages) · [Reference](#reference) · [Limits](#limits)
+[![npm](https://img.shields.io/npm/v/page-load-metrics)](https://www.npmjs.com/package/page-load-metrics) [![tests](https://github.com/elfenomenokim/page-load-metrics/actions/workflows/tests.yml/badge.svg)](https://github.com/elfenomenokim/page-load-metrics/actions/workflows/tests.yml) [![license](https://img.shields.io/github/license/elfenomenokim/page-load-metrics)](https://github.com/elfenomenokim/page-load-metrics/blob/main/LICENSE)
 
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-dark.png">
-    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-light.png" width="760" alt="A table of nine load metrics with the median, a rating and the change since the previous run">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/demo/run-light.png" width="760" alt="A table of load times for example.com with a rating and the change since the previous run">
   </picture>
+  <br>
+  <sub>A real second run. example.com answered that computer in Russian, hence the last lines.</sub>
 </p>
 
-<details>
-<summary>The same output as text</summary>
+page-load-metrics loads your page three times in a fresh, hidden Chrome and prints the loading numbers, with the change since your last run. So measure once before you change anything.
 
-```console
-$ npx page-load-metrics https://example.com
-https://example.com  ·  median of 3 cold loads  ·  1350x940
+Use it to:
 
-metric              median  rating  change          runs
-------------------  ------  ------  --------------  ----
-ttfb                117 ms  good    -8 ms (-6%)     3/3
-fcp                 188 ms  good    -52 ms (-22%)   3/3
-lcp                 236 ms  good    -116 ms (-33%)  3/3
-cls                 0       good    0               3/3
-blocking            0 ms    good    0 ms            3/3
-dom_content_loaded  163 ms          -11 ms (-6%)    3/3
-load                164 ms          -11 ms (-6%)    3/3
-transfer            1.6 kB          0 kB (0%)       3/3
-requests            1               0 (0%)          3/3
+- check that a deploy did not slow your page;
+- see how it loads on a phone-sized screen with a slow network;
+- give your coding agent measurements instead of guesses.
 
-LCP element: p "Данный домен предназначен для "
-change: against 2026-11-21T03:55:58.056Z
-```
+## Why use it
 
-</details>
+- **Every load is cold.** No cache or cookies carry over, and you get the middle value of three loads.
+- **It remembers.** Results are saved on your computer. The next run with the same address and options shows what went up or down.
+- **It points at the cause.** It names the largest element; `--json` adds the scripts that blocked and the heaviest files.
+- **Pages behind a login, by hand.** You [run one script in your own signed-in browser](https://github.com/elfenomenokim/page-load-metrics/blob/main/docs/reference.md#signed-in-pages) and the command summarizes the results.
+- **Small.** No dependencies; it uses the Chrome you have.
 
-<sub>A real run from a Mac mini on 2026-11-21, the second of two; `change` compares it with the first. example.com served this machine its Russian text, which is why the LCP paragraph is in Russian.</sub>
-
-## Why
-
-You changed a page and want to know if it got slower. Lighthouse answers with a full audit
-and a score; [web-vitals](https://github.com/GoogleChrome/web-vitals) answers from real users
-once you ship it in your page. page-load-metrics answers the narrow question in seconds:
-
-- **Cold every time.** Each run uses a fresh browser context, so no cache, cookies or service
-  worker carry over. The median of three runs hides one noisy load.
-- **Change since last run.** Every result is saved per URL, viewport and throttling; the next run
-  shows the difference. Run it before and after a deploy.
-- **Unknown stays unknown.** If the browser cannot report a metric, it is `n/a`, never a
-  reassuring zero.
-- **Why it is slow, not just a score.** The LCP element with its load/render split, the nodes
-  that shifted, the scripts that blocked the main thread, and the heaviest files.
-- **Works where a CLI cannot go.** The measuring code is one browser snippet. Paste it into any
-  session that can run JavaScript, including a signed-in one, and summarize the results.
-
-| | page-load-metrics | Lighthouse | web-vitals |
-|---|---|---|---|
-| Question | did this page get slower? | how good is this page overall? | how fast is it for real users? |
-| Runs | 3 cold loads, median | 1 audited load | every real visit |
-| Compares with last run | yes | no (manual) | through your analytics |
-| Needs your page's code | no | no | yes |
-| Slow phone and network | `--throttle` (Lighthouse mobile preset) | yes | real devices |
+Want a full audit, or numbers from real visitors? [Lighthouse, web-vitals and others fit better](https://github.com/elfenomenokim/page-load-metrics/blob/main/docs/reference.md#other-tools).
 
 ## Install
 
-```sh
-npx page-load-metrics https://example.com      # or: npm install -g page-load-metrics
-```
-
-Needs Node 22 or newer and Google Chrome or Chromium. The CLI finds Chrome in the usual places
-on macOS and Linux; otherwise pass `--chrome PATH` or set `CHROME_PATH`.
-
-## Quick start
+You need [Node.js](https://nodejs.org/en/download) 22.18 or newer (`node --version`) and Google Chrome or Chromium. `npx` fetches the tool when you first run it; to keep it as a command:
 
 ```sh
-page-load-metrics https://example.com              # 3 cold loads at 1350x940
-page-load-metrics https://example.com --mobile     # 412x915, mobile user agent
-page-load-metrics https://example.com --mobile --throttle   # slow 4G and 4x CPU, like a mid-range phone
-page-load-metrics https://example.com --runs 5     # more runs, steadier median
-page-load-metrics https://example.com --json       # summary, previous run and every raw result
+npm install -g page-load-metrics
 ```
 
-History lives in `~/.local/state/page-load-metrics/history.jsonl`. Use `--store DIR` to keep
-one per project, or `--no-save` for a one-off.
+Then type `page-load-metrics` where this page says `npx page-load-metrics`.
 
-## Signed-in pages
+## First use
 
-The CLI opens a fresh browser with no sign-in. For a page behind a login, run the snippet in
-your own session and let the CLI summarize:
+**1. Check Node** with `node --version`.
 
-1. Open the page in a browser where you are signed in and hard-reload it.
-2. Run `page_load_metrics.js` in the DevTools console (or through your automation tool's
-   evaluate command). It returns one JSON object. Save it to a file.
-3. Repeat twice more, then:
+**2. Measure the sample page.** If `npx` asks to install the package, answer `y`.
 
 ```sh
-page-load-metrics summarize run1.json run2.json run3.json
+npx page-load-metrics https://example.com
 ```
 
-`summarize` prints the same table and saves to the same history.
+After three loads you get the table in the picture, with your own numbers. The `change` column is empty the first time.
 
-## How it works
+**3. Run it again.**
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.dark.png">
-    <img src="https://raw.githubusercontent.com/elfenomenokim/page-load-metrics/main/docs/diagrams/metrics.light.png" width="560" alt="Each run opens the page in a fresh browser context, waits for load and 2 seconds more, and reads the browser's own timings into one JSON result. After 3 runs the tool shows the median and rating per metric and the change since the last saved run with the same URL, viewport and throttling.">
-  </picture>
-</p>
-
-The CLI starts headless Chrome with a throwaway profile and speaks the DevTools Protocol over
-Node's built-in WebSocket. The snippet waits for `load`, then 2 seconds for late paints and
-shifts, and reads the browser's own performance entries.
-
-## Reference
-
-```
-page-load-metrics URL [--runs 3] [--mobile | --viewport WxH] [--throttle] [--cpu N] [--settle 2000]
-                      [--json] [--no-save] [--store DIR] [--chrome PATH] [--timeout 60000]
-page-load-metrics summarize FILE... [--json] [--no-save] [--store DIR]
+```sh
+npx page-load-metrics https://example.com
 ```
 
-`--timeout` is the longest wait in milliseconds, for the page to load and for Chrome to start.
-Chrome gets at least 30 seconds. If Chrome ends instead of starting, the command stops at once and
-shows Chrome's own message.
+Now `change` compares the two runs. Each timing is rated `good`, `needs-improvement` or `poor`. Two runs of an unchanged page differ a little, so see how much yours move before you blame a change.
 
-| Metric | What it is | good / needs improvement / poor |
-|---|---|---|
-| `ttfb` | Time to first byte of the document | ≤ 800 / ≤ 1800 / more (ms) |
-| `fcp` | First contentful paint | ≤ 1800 / ≤ 3000 / more (ms) |
-| `lcp` | Largest contentful paint, with its element | ≤ 2500 / ≤ 4000 / more (ms) |
-| `cls` | Cumulative layout shift (largest session window) | ≤ 0.1 / ≤ 0.25 / more |
-| `blocking` | Main-thread blocking after FCP, approximates total blocking time | ≤ 200 / ≤ 600 / more (ms) |
-| `dom_content_loaded`, `load` | Navigation timing endpoints | not rated |
-| `transfer`, `requests` | Bytes over the network and resource count | not rated |
+**4. Measure your page,** as a mid-range phone on slow 4G would load it. Put your address in place of `https://your-site.example`:
 
-The bands follow web.dev and Lighthouse lab thresholds. `runs` shows how many runs reported the
-metric. The snippet result (`--json` → `results`) also carries the LCP load/render split, the
-top layout shifts with their nodes, the top blocking scripts, render-blocking files and the
-eight heaviest resources.
+```sh
+npx page-load-metrics https://your-site.example --mobile --throttle
+```
 
-## Limits
+For a development server, type `npx page-load-metrics localhost:3000`.
 
-- Without `--throttle`, numbers from a fast machine on a fast line are optimistic. `--throttle`
-  applies Lighthouse's mobile preset through the DevTools Protocol: 562.5 ms request latency,
-  1474.56 Kbps down, 675 Kbps up and 4x CPU slowdown (`--cpu N` changes the factor). CPU slowdown
-  is relative to the machine you run on, so compare runs from the same machine. History keeps
-  throttled and unthrottled runs apart.
-- One page load, not interactions. INP needs real input and is not measured.
-- It reads the page it runs in. Cross-origin frames and workers are not included.
-- `blocking` uses long animation frames where Chrome supports them, else long tasks; where the
-  browser supports neither it is `n/a`.
-- The 2-second settle after `load` can miss shifts on pages that keep moving later.
+Using a coding agent? Ask it: "Follow https://github.com/elfenomenokim/page-load-metrics/blob/main/AGENTS.md and measure how fast this page loads:" and add the address.
 
-## Contributing
+## Before you use it
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Compare runs from the same computer and network.** Both change the numbers.
+- **Without `--throttle`, a fast computer looks better** than your visitors' phones.
+- **It measures loading only.** It does not click or type, so responsiveness to input (INP) is not measured.
+- **The command does not sign in** to any site.
+- **Windows has not been tried** on a real machine. macOS is tried by hand and Linux by the automated tests.
+- **Chrome not found?** Add `--chrome` and the full path to the browser program.
 
-## License
+[Options, metrics, signed-in pages and limits](https://github.com/elfenomenokim/page-load-metrics/blob/main/docs/reference.md) · [Changes](https://github.com/elfenomenokim/page-load-metrics/blob/main/CHANGELOG.md) · [Contributing](https://github.com/elfenomenokim/page-load-metrics/blob/main/CONTRIBUTING.md)
 
-[MIT](LICENSE)
+---
+
+If it caught a slow deploy, a star helps others find it. A number that looks wrong? [Open an issue](https://github.com/elfenomenokim/page-load-metrics/issues).
+
+[MIT](https://github.com/elfenomenokim/page-load-metrics/blob/main/LICENSE)
